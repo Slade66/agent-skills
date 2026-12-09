@@ -26,6 +26,50 @@ description: >-
 - **正常路径必需的最小判断**：仅保留“不判断连正常请求都会报错”的运行时前提（例如框架返回的数组里混有空值或已删除标记）。
 - **真实数据驱动的注释**：在文件头部拿一条真实请求/数据把每一步的输入输出走一遍；对必须保留的底层隐性知识写明原因。
 
+## 注释中的数据示例
+
+在注释里贴真实数据（接口返回、内存结构、数据库行）时，**只保留代码用到的字段 + 帮人辨认对象的 1～2 个关键字段**；无关元数据一律折叠为 `...`，并在行尾注明省略了什么。
+
+**不好的写法（铺满无关字段，淹没重点）：**
+
+```lua
+[1] = {
+    key = "/apisix/routes/route-abc",
+    createdIndex = 3670,
+    modifiedIndex = 3671,
+    orig_modifiedIndex = 3671,
+    has_domain = false,
+    value = {
+        id = "route-abc",
+        priority = 0,
+        desc = "",
+        create_time = 1796723326,
+        update_time = 1796723337,
+        timeout = { connect = 60, read = 600, send = 600 },
+        labels = { model_name = "qwen3-06b" },
+    },
+}
+```
+
+> 原因：代码只读 `value.id` 和 `value.labels.model_name`，却铺了十几个时间戳和同步索引字段，读者要在一堆噪音里翻找核心字段。
+
+**好的写法（只留核心字段，其余用 `...` 折叠并说明）：**
+
+```lua
+[1] = {
+    key = "/apisix/routes/route-abc",
+    ..., -- 含 createdIndex / modifiedIndex / has_domain 等元数据，此处省略
+    value = {
+        id = "route-abc",
+        uri = "/infer/route-abc/*",
+        labels = { model_name = "qwen3-06b" },
+        ..., -- 含 priority / timeout / create_time / plugins 等字段，此处省略
+    },
+}
+```
+
+> 原因：一眼就能看出代码取数的路径（`item.value.labels.model_name` → `item.value.id`），同时用 `...` 交代了真实结构里还有哪些字段，不丢上下文也不挡视线。
+
 ## 产物命名
 
 - 输出文件统一命名为 **`<文件名>.v0.<扩展名>`**，放在目标同目录下，不覆盖已有原文件（除非用户明确要求覆盖）。
